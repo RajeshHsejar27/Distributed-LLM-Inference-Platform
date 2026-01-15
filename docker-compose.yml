@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7
+    container_name: redis-llm
+    ports:
+      - "6379:6379"
+
+  worker1:
+    build:
+      context: .
+      dockerfile: workers/Dockerfile
+    container_name: llm-worker-1
+    environment:
+      - WORKER_ID=worker-1
+      - MODEL_NAME=Meta-Llama-3-8B-Instruct.Q4_0.gguf
+    volumes:
+      - ./models:/models
+    ports:
+      - "8001:8001"
+    depends_on:
+      - redis
+
+  worker2:
+    build:
+      context: .
+      dockerfile: workers/Dockerfile
+    container_name: llm-worker-2
+    environment:
+      - WORKER_ID=worker-2
+      - MODEL_NAME=Meta-Llama-3-8B-Instruct.Q4_0.gguf
+    volumes:
+      - ./models:/models
+    ports:
+      - "8002:8001"
+    depends_on:
+      - redis
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: llm-gateway
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+      - worker1
+      - worker2

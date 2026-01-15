@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+redis
+gpt4all
+requests
