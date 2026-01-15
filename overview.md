@@ -1,9 +1,9 @@
-================================================================================
+---
 DISTRIBUTED LLM INFERENCE PLATFORM - OVERVIEW
-================================================================================
+---
 
 PROJECT DESCRIPTION
-================================================================================
+---
 This is a production-style distributed inference system for serving local LLMs
 (Large Language Models) with sophisticated load balancing, response caching, 
 and low-latency request handling. The system uses FastAPI for HTTP interfaces, 
@@ -15,7 +15,8 @@ unified API endpoint and intelligent request routing.
 
 
 ARCHITECTURE
-================================================================================
+---
+```
 ┌─────────────┐
 │   Client    │ (sends inference requests)
 └──────┬──────┘
@@ -33,10 +34,10 @@ ARCHITECTURE
 │ Redis Cache    │ │ Worker 1 (8001)│ │ Worker 2 (8002)│
 │ (6379)         │ │ LLM Inference  │ │ LLM Inference │
 └────────────────┘ └────────────────┘ └───────────────┘
-
+```
 
 COMPONENTS
-================================================================================
+---
 
 1. GATEWAY (gateway/main.py)
    - FastAPI application running on port 8000
@@ -65,7 +66,7 @@ COMPONENTS
 
 
 TECHNOLOGY STACK
-================================================================================
+---
 - Python 3.10
 - FastAPI: Web framework for building HTTP APIs
 - Uvicorn: ASGI application server
@@ -75,7 +76,7 @@ TECHNOLOGY STACK
 
 
 DEPENDENCIES
-================================================================================
+---
 From requirements.txt:
 - fastapi: Modern Python web framework
 - uvicorn: ASGI server
@@ -85,7 +86,8 @@ From requirements.txt:
 
 
 FILE STRUCTURE
-================================================================================
+---
+```
 ├── docker-compose.yml          # Docker orchestration config
 ├── Readme.md                   # Basic project documentation
 ├── requirements.txt            # Python dependencies
@@ -99,10 +101,9 @@ FILE STRUCTURE
 │   └── worker.py              # Worker application
 └── models/
     └── Meta-Llama-3-8B-Instruct.Q4_0.gguf  # LLM model file
-
-
+```
 HOW TO RUN WITHOUT DOCKER
-================================================================================
+---
 
 PREREQUISITES
 - Python 3.10 or higher installed
@@ -129,7 +130,7 @@ STEP 3: Install Python Dependencies
 STEP 4: Update Worker Configuration (IMPORTANT!)
 The docker-compose.yml shows workers connect via "worker1" and "worker2" hostnames.
 For local execution, modify gateway/main.py line with WORKERS to use localhost:
-
+```
 BEFORE:
   WORKERS = [
       "http://worker1:8001",
@@ -141,15 +142,15 @@ AFTER:
       "http://localhost:8001",
       "http://localhost:8002"
   ]
-
+```
 Also update the Redis connection in gateway/main.py:
-
+```
 BEFORE:
   redis_client = redis.Redis(host="redis", port=6379, decode_responses=True)
 
 AFTER:
   redis_client = redis.Redis(host="localhost", port=6379, decode_responses=True)
-
+```
 STEP 5: Start Worker 1 (in terminal/window 1)
   cd workers
   set WORKER_ID=worker-1  (or export WORKER_ID=worker-1 on Linux/macOS)
@@ -168,33 +169,38 @@ STEP 7: Start Gateway (in terminal/window 3)
 
 STEP 8: Send Inference Requests
 Using curl:
+```
   curl -X POST "http://localhost:8000/generate?prompt=Hello%20world&model=gpt4all"
+```
 
 Using Python:
+```
   import requests
   response = requests.post(
       "http://localhost:8000/generate",
       params={"prompt": "Hello world", "model": "gpt4all"}
   )
   print(response.json())
-
+```
 Expected Response:
+```
   {
       "source": "worker",
       "worker": "worker-1",
       "latency_sec": 2.45,
       "response": "Hello! How can I help you today?"
   }
-
+```
 On subsequent identical requests, you'll see:
+```
   {
       "source": "cache",
       "response": "Hello! How can I help you today?"
   }
-
+```
 
 WORKFLOW EXPLANATION
-================================================================================
+---
 
 1. Client sends: POST /generate?prompt="What is AI?"&model="gpt4all"
 
@@ -221,7 +227,7 @@ WORKFLOW EXPLANATION
 
 
 KEY FEATURES
-================================================================================
+---
 
 1. Load Balancing
    - Round-robin distribution across multiple worker nodes
@@ -246,7 +252,7 @@ KEY FEATURES
 
 
 PERFORMANCE NOTES
-================================================================================
+---
 
 - First inference request: 2-5 seconds (model is in memory, but generation takes time)
 - Subsequent identical requests: <10ms (served from Redis cache)
@@ -264,7 +270,7 @@ For better performance:
 
 
 TROUBLESHOOTING
-================================================================================
+---
 
 Problem: Workers fail to connect to models
 Solution: Ensure model file exists at models/Meta-Llama-3-8B-Instruct.Q4_0.gguf
@@ -292,8 +298,7 @@ Solution:
 
 
 NEXT STEPS / ENHANCEMENTS
-================================================================================
-
+---
 Possible improvements:
 1. Add model selection endpoint to support multiple models
 2. Implement request queuing for better concurrency handling
@@ -305,7 +310,5 @@ Possible improvements:
 8. Consider async inference with job polling instead of synchronous requests
 9. Add batch inference support for multiple prompts at once
 10. Implement circuit breaker pattern for better fault tolerance
-
-================================================================================
+---
 End of Overview
-================================================================================
